@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Palak’s Art Space ✨</title>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;500&display=swap" rel="stylesheet">
+
+<style>
+/* --- GLOBAL STYLES --- */
+body {
+    margin: 0;
+    font-family: "Poppins", sans-serif;
+    background: linear-gradient(135deg, #ffb7d5, #c7b9ff);
+    height: 100vh;
+    overflow: hidden;
+    color: #fff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+/* --- TITLE SECTION --- */
+#title {
+    text-align: center;
+    margin-top: 20px;
+    animation: fadeIn 2s ease;
+}
+#title h1 {
+    font-size: 2rem;
+    margin: 0;
+}
+#title p {
+    font-size: 1rem;
+    opacity: 0.9;
+}
+
+/* --- SLIDERS --- */
+.controls {
+    width: 90%;
+    margin-top: 10px;
+    background: rgba(255,255,255,0.25);
+    padding: 15px;
+    border-radius: 15px;
+    backdrop-filter: blur(10px);
+}
+label {
+    font-size: 0.9rem;
+}
+input[type=range] {
+    width: 100%;
+}
+
+/* --- CANVAS --- */
+#drawArea {
+    margin-top: 15px;
+    border-radius: 15px;
+    background: #ffffffaa;
+    touch-action: none;
+}
+
+/* --- BUTTONS --- */
+button {
+    margin: 10px 5px;
+    padding: 10px 18px;
+    border: none;
+    border-radius: 20px;
+    background: #ff95c8;
+    color: white;
+    font-size: 1rem;
+    box-shadow: 0 4px 15px rgba(255,150,200,0.4);
+    transition: 0.2s;
+}
+button:active {
+    transform: scale(0.9);
+}
+
+/* --- PARTICLES --- */
+.particle {
+    position: absolute;
+    width: 10px;
+    height: 10px;
+    background: white;
+    border-radius: 50%;
+    pointer-events: none;
+    animation: fadeParticle 1s linear forwards;
+    opacity: 0.8;
+}
+
+/* --- CONFESSION POPUP --- */
+#confessPopup {
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 85%;
+    background: rgba(255,255,255,0.92);
+    color: #444;
+    padding: 20px;
+    border-radius: 15px;
+    text-align: center;
+    font-size: 1.1rem;
+    display: none;
+    box-shadow: 0 10px 20px rgba(0,0,0,0.15);
+    animation: fadeInPopup 0.8s ease;
+}
+
+#confessPopup p {
+    margin-bottom: 15px;
+}
+
+#confessPopup button {
+    background: #ff95c8;
+    color: white;
+    padding: 10px 16px;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    box-shadow: 0 4px 12px rgba(255,150,200,0.4);
+}
+
+/* --- FOOTER --- */
+footer {
+    position: absolute;
+    bottom: 10px;
+    font-size: 0.9rem;
+    opacity: 0.8;
+}
+
+/* --- ANIMATIONS --- */
+@keyframes fadeIn {
+    from {opacity: 0; transform: translateY(-10px);}
+    to {opacity: 1; transform: translateY(0);}
+}
+@keyframes fadeParticle {
+    from {opacity: 1; transform: scale(1);}
+    to {opacity: 0; transform: scale(0);}
+}
+@keyframes fadeInPopup {
+    from { opacity: 0; transform: translate(-50%, -45%); }
+    to { opacity: 1; transform: translate(-50%, -50%); }
+}
+</style>
+</head>
+
+<body>
+
+<!-- TITLE -->
+<div id="title">
+    <h1>Hi Palak 🌸</h1>
+    <p>Welcome to your personal art space</p>
+</div>
+
+<!-- COLOR SLIDERS -->
+<div class="controls">
+    <label>Hue</label>
+    <input type="range" id="hue" min="0" max="360" value="300">
+    
+    <label>Saturation</label>
+    <input type="range" id="sat" min="30" max="100" value="80">
+    
+    <label>Lightness</label>
+    <input type="range" id="light" min="50" max="90" value="75">
+</div>
+
+<!-- CANVAS -->
+<canvas id="drawArea" width="350" height="350"></canvas>
+
+<!-- BUTTONS -->
+<div>
+    <button onclick="changeColor()">Brush Color</button>
+    <button onclick="increaseSize()">Brush +</button>
+    <button onclick="decreaseSize()">Brush -</button>
+    <button onclick="clearCanvas()">Clear</button>
+</div>
+
+<footer>Made for Palak ✨</footer>
+
+
+<!-- CONFESSION POPUP -->
+<div id="confessPopup">
+    <p id="confessText">By the way…<br>there’s something I wanted to tell you.</p>
+    <button id="confessBtn">Tap to continue</button>
+</div>
+
+
+
+<script>
+// --- BACKGROUND SLIDERS ---
+const hue = document.getElementById("hue");
+const sat = document.getElementById("sat");
+const light = document.getElementById("light");
+
+function updateBackground() {
+    document.body.style.background = 
+      `linear-gradient(135deg, hsl(${hue.value}, ${sat.value}%, ${light.value}%), #c7b9ff)`;
+}
+hue.oninput = sat.oninput = light.oninput = updateBackground;
+
+// --- DOODLE CANVAS ---
+const canvas = document.getElementById("drawArea");
+const ctx = canvas.getContext("2d");
+
+let drawing = false;
+let brushColor = "#ff4fa7";
+let brushSize = 5;
+
+// tracking drawing time
+let drawTime = 0;
+let confessionShown = false;
+
+// Touch + mouse
+canvas.addEventListener("pointerdown", start);
+canvas.addEventListener("pointermove", draw);
+canvas.addEventListener("pointerup", () => drawing = false);
+canvas.addEventListener("pointerleave", () => drawing = false);
+
+function start(e) {
+    drawing = true;
+    ctx.beginPath();
+    ctx.moveTo(e.offsetX, e.offsetY);
+}
+
+function draw(e) {
+    if (!drawing) return;
+
+    ctx.lineWidth = brushSize;
+    ctx.strokeStyle = brushColor;
+    ctx.lineCap = "round";
+    ctx.lineTo(e.offsetX, e.offsetY);
+    ctx.stroke();
+
+    spawnParticle(e.pageX, e.pageY);
+
+    drawTime += 1; // count drawing activity
+}
+
+function clearCanvas() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+}
+
+function changeColor() {
+    brushColor = `hsl(${Math.random()*360}, 80%, 60%)`;
+}
+
+function increaseSize() {
+    brushSize += 2;
+}
+
+function decreaseSize() {
+    if (brushSize > 2) brushSize -= 2;
+}
+
+// --- PARTICLE EFFECT ---
+function spawnParticle(x, y) {
+    const particle = document.createElement("div");
+    particle.className = "particle";
+    particle.style.left = x + "px";
+    particle.style.top = y + "px";
+    document.body.appendChild(particle);
+    setTimeout(() => particle.remove(), 1000);
+}
+
+
+
+// --- CONFESSION POPUP LOGIC ---
+const popup = document.getElementById("confessPopup");
+const popupText = document.getElementById("confessText");
+const popupBtn = document.getElementById("confessBtn");
+
+popupBtn.addEventListener("click", () => {
+    if (popupText.innerHTML.includes("By the way")) {
+        popupText.innerHTML = "I like you, Palak.<br>I wanted to say it in a way that felt special.";
+        popupBtn.innerText = "Close";
+    } else {
+        popup.style.display = "none";
+    }
+});
+
+// check every second if enough drawing happened
+setInterval(() => {
+    if (drawTime > 120 && !confessionShown) {
+        popup.style.display = "block";
+        confessionShown = true;
+    }
+}, 1000);
+
+
+
+</script>
+
+</body>
+</html>
